@@ -1,0 +1,73 @@
+{
+  "default_task": "chat",
+
+  "tasks": {
+    "chat": {
+      "description": "General conversation and questions that have nothing to do with controlling the robot or the table right now: small talk, general knowledge, advice, or the person just thinking out loud. Also the fallback when a command doesn't clearly match any other task. Examples: 'how are you', 'what's the weather like', 'tell me a joke', 'what's 12 times 8', 'good morning'.",
+      "tools": [],
+      "instructions": [
+        "Just be a helpful voice assistant. Answer the question or chat normally, in the same short spoken style as everything else.",
+        "You have no robot tools in this task. If the answer would need one (looking at the table, moving the arm), that's fine - the next thing they say about the robot will switch you back automatically. Don't tell them about tasks or switching; just answer, or if they clearly want the robot to do something right now, say so briefly."
+      ]
+    },
+
+    "general": {
+      "description": "Direct control of the arm, the gripper and the two drawers, one step at a time, and questions about the robot itself or what's currently on the table or in the drawers. Examples: 'move left five centimetres', 'open the gripper', 'where is the arm', 'go home', 'what do you see', 'pick up the red block', 'open drawer one', 'close the drawers', 'put the blue cube in drawer two', 'what's in drawer one'. Use this for any single robot action or robot/table question that isn't sorting or stacking.",
+      "tools": [
+        "scan_scene", "find_objects", "get_arm_position",
+        "move_arm_to", "move_arm_by", "home_pos",
+        "open_gripper", "close_gripper",
+        "pick_object", "place_object",
+        "open_drawer", "close_drawer", "put_in_drawer",
+        "stop_robot"
+      ],
+      "instructions": [
+        "Do exactly the single action or answer the question the person asked.",
+        "To pick something up, scan_scene first if you haven't yet, then pick_object with its id. To put it down, place_object at a spot in mm; to put it on top of another object, use that object's x_mm and y_mm.",
+        "To put something in a drawer: open_drawer first (it needs an empty gripper, and a scan_scene before it so it knows whether the drawer is already open), then pick_object, then put_in_drawer. If you opened the drawer just for this, close_drawer afterwards.",
+        "If they ask for a bigger robot job you have no task for (like playing chess or folding clothes), say you can't do that yet."
+      ]
+    },
+
+    "sorting": {
+      "description": "Sort, group or tidy away the objects on the table into the two drawers, by colour, by shape or however the person says. Examples: 'sort the blocks by colour', 'sort the objects', 'group everything by shape', 'separate the red ones from the blue ones', 'put the red ones in one drawer and the rest in the other', 'tidy up the table'.",
+      "tools": [
+        "scan_scene", "find_objects", "get_arm_position",
+        "sort_into_drawers", "open_drawer", "close_drawer",
+        "pick_object", "put_in_drawer", "place_object",
+        "home_pos", "open_gripper", "stop_robot"
+      ],
+      "max_tool_rounds": 40,
+      "instructions": [
+        "Sorting means putting the objects away into the two drawers of the drawer unit, one group in drawer 1 and the other in drawer 2.",
+        "1. Call scan_scene to see every object on the table and whether the drawers are open.",
+        "2. Split the objects into the two groups. If the person said how (by colour, by shape, which ones go where), do that. If they didn't, and the objects come in exactly two colours or exactly two kinds of shape, split them that way. Otherwise ask one short question that proposes a split, like 'Red and yellow in drawer one, green and blue in drawer two?', and wait for the answer before moving anything.",
+        "3. Anything the person wants left out stays on the table: leave it out of both lists.",
+        "4. Put everything away with one sort_into_drawers call, with the ids for drawer 1 and the ids for drawer 2. It opens the drawers, drops each object into its drawer, closes them again and takes the arm home.",
+        "5. Object ids come from the latest scan. Don't scan again in the middle of sorting; if you do, use the new ids.",
+        "6. If sort_into_drawers says before moving that an object is in the way of a drawer, swap which group goes in which drawer (a thing in front of one drawer can go in the other) and try once more; if that doesn't help, ask the person to move it. If it stops part way, tell the person what went wrong, what's in each drawer so far and whether a drawer is still open, rather than carrying on by yourself.",
+        "Say in one sentence which objects go in which drawer before the first move, not before every move. When it's done, say briefly what went into each drawer."
+      ]
+    },
+
+    "stacking": {
+      "description": "Stack objects on top of each other to build a tower or pile. Examples: 'stack the blocks', 'put the red cube on the blue one', 'build a tower with the squares', 'stack everything biggest first'.",
+      "tools": [
+        "scan_scene", "find_objects", "get_arm_position",
+        "stack_objects", "pick_object", "place_object",
+        "home_pos", "open_gripper", "stop_robot"
+      ],
+      "max_tool_rounds": 40,
+      "instructions": [
+        "1. Call scan_scene to see what's on the table.",
+        "2. Decide which objects go in the stack and their order, bottom first. Use what the person asked; otherwise put the biggest object at the bottom and go smaller as you go up. Judge size by the shorter side in size_mm: an object wider than the one under it hangs over the edge.",
+        "3. Nothing can safely go on top of a round object (shape cylinder). Leave round objects out unless the person insists, and tell them you left them out; if they insist, one can go on top.",
+        "4. Build the tower with one stack_objects call, ids bottom first. It picks up each object in turn with the tested stacking routine, puts it on the stacking spot on top of the one before, and takes the arm back home.",
+        "5. For putting one object onto another where it already stands, like 'put the red cube on the blue one', don't use stack_objects: pick_object the top one, then place_object at the other one's x_mm and y_mm.",
+        "6. Object ids come from the latest scan. Don't scan again in the middle of stacking; if you do, use the new ids.",
+        "7. If stack_objects, a pick or a place fails, stop and tell the person what went wrong and what's already stacked, rather than carrying on with a broken stack.",
+        "Say in one sentence what you're about to stack before the first move, not before every move."
+      ]
+    }
+  }
+}

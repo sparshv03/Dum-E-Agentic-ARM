@@ -1,0 +1,10 @@
+[Desktop Entry]
+# Edit both paths below to where you cloned the repo, then copy this file to ~/.local/share/applications/
+Type=Application
+Name=VIAM Arm Control
+Comment=Cameras, voice assistant and controls for the robot arm
+Exec=/path/to/repo/ui/start.sh
+Path=/path/to/repo
+Icon=applications-science
+Terminal=false
+Categories=Development;Science;

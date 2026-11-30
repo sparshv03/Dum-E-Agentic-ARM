@@ -1,0 +1,9 @@
+google-genai>=2.24.0   # Gemini brain (default)
+anthropic>=1.7.0       # Claude brain (optional)
+# OpenCode Go brain (optional) needs nothing extra: it uses httpx, already installed with google-genai
+faster-whisper>=1.2.1
+piper-tts>=1.8.0
+sounddevice>=0.5.6   # optional on Linux: needs `sudo apt install libportaudio2`, else arecord/aplay are used
+numpy
+aiohttp>=3.12        # web dashboard (ui/server.py)
+# already used by the rest of the project: viam-sdk, opencv-python (perception.py)

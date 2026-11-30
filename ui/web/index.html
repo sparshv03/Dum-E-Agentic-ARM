@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VIAM Arm Control</title>
+<meta name="description" content="Live control room for the VIAM robot arm: cameras, voice assistant, telemetry.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%230b1119'/%3E%3Cpath d='M9 24h10M14 24v-5l-2-6 8-4 3 4' stroke='%2336e2c3' stroke-width='2.4' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body data-mode="offline">
+<div class="live-stripe" aria-hidden="true"></div>
+
+<div id="splash" class="splash">
+  <div class="splash-inner">
+    <svg class="brand-mark big" viewBox="0 0 32 32" aria-hidden="true"><use href="#brand"/></svg>
+    <div class="splash-title">VIAM <span>Arm Control</span></div>
+    <div class="splash-bar"><i></i></div>
+    <div class="splash-sub">Connecting to the dashboard…</div>
+  </div>
+</div>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <linearGradient id="bm" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#36e2c3"/><stop offset="1" stop-color="#8b7bff"/>
+    </linearGradient>
+    <symbol id="brand" viewBox="0 0 32 32">
+      <rect x="1" y="1" width="30" height="30" rx="9" fill="url(#bm)" fill-opacity=".14" stroke="url(#bm)" stroke-opacity=".7"/>
+      <path d="M8.5 24.5h11M14 24.5v-5.5l-2.2-6.2 8.4-4.3 3.3 4.5" stroke="url(#bm)" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="11.8" cy="12.8" r="1.9" fill="#36e2c3"/><circle cx="20.2" cy="8.5" r="1.9" fill="#8b7bff"/>
+    </symbol>
+  </defs>
+</svg>
+
+<div class="app">
+  <header class="topbar">
+    <div class="brand">
+      <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><use href="#brand"/></svg>
+      <div>
+        <div class="brand-name">VIAM</div>
+        <div class="brand-sub">Arm Control</div>
+      </div>
+    </div>
+
+    <div class="pills" id="pills">
+      <button class="pill" data-pill="robot"><span class="dot"></span><span class="pill-k">Robot</span><span class="pill-v">…</span></button>
+      <button class="pill" data-pill="cams"><span class="dot"></span><span class="pill-k">Cameras</span><span class="pill-v">…</span></button>
+      <button class="pill" data-pill="brain"><span class="dot"></span><span class="pill-k">Brain</span><span class="pill-v">…</span></button>
+      <button class="pill" data-pill="voice"><span class="dot"></span><span class="pill-k">Voice</span><span class="pill-v">…</span></button>
+    </div>
+
+    <div class="topbar-right">
+      <div class="seg-group">
+        <span class="seg-label">Mode</span>
+        <div class="seg" id="mode-seg" role="radiogroup" aria-label="Robot mode">
+          <button data-mode="offline" title="No robot connection. Every action is simulated.">Offline</button>
+          <button data-mode="safe" title="Real camera and arm readings; motion is simulated.">Safe</button>
+          <button data-mode="live" title="The arm really moves.">Live</button>
+        </div>
+      </div>
+      <div class="seg-group">
+        <span class="seg-label">Brain</span>
+        <div class="seg" id="provider-seg" role="radiogroup" aria-label="AI provider">
+          <button data-provider="opencode">OpenCode</button>
+          <button data-provider="gemini">Gemini</button>
+          <button data-provider="claude">Claude</button>
+        </div>
+      </div>
+      <button class="estop" id="estop" title="Emergency stop (Esc)">
+        <span class="estop-icon"><svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/></svg></span>
+        <span>STOP</span><kbd>Esc</kbd>
+      </button>
+    </div>
+  </header>
+
+  <main class="main">
+    <section class="left">
+      <div class="panel stage">
+        <div class="panel-head">
+          <div class="panel-title">
+            <svg class="i" viewBox="0 0 24 24"><path d="m16 13 5.2 3.5a.5.5 0 0 0 .8-.4V7.9a.5.5 0 0 0-.8-.4L16 10.5"/><rect x="2" y="6" width="14" height="12" rx="2"/></svg>
+            Live feeds
+            <span class="rec" id="rec" hidden><i></i>REC</span>
+          </div>
+          <div class="head-actions">
+            <span class="addr" id="addr"></span>
+            <div class="seg small" id="layout-seg" aria-label="Camera layout">
+              <button data-layout="split" title="Side by side">Split</button>
+              <button data-layout="focus" title="One big, one picture-in-picture">Focus</button>
+            </div>
+          </div>
+        </div>
+        <div class="feeds split" id="feeds"></div>
+      </div>
+
+      <div class="lower">
+        <div class="panel scene">
+          <div class="panel-head">
+            <div class="panel-title">
+              <svg class="i" viewBox="0 0 24 24"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><rect x="8" y="8" width="8" height="8" rx="1"/></svg>
+              Scene
+              <span class="badge" id="scene-source">—</span>
+            </div>
+            <div class="head-actions">
+              <label class="switch"><input type="checkbox" id="detect"><span></span>Live detect</label>
+              <button class="btn" id="scan-btn" title="Detect objects on the arm camera now (S)">
+                <svg class="i" viewBox="0 0 24 24"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 12h10"/></svg>
+                Scan
+              </button>
+            </div>
+          </div>
+          <div class="scene-summary" id="scene-summary"></div>
+          <div class="objects" id="objects"></div>
+        </div>
+
+        <div class="panel telemetry">
+          <div class="panel-head">
+            <div class="panel-title">
+              <svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M22 12h-4M6 12H2M12 6V2M12 22v-4"/></svg>
+              Arm
+            </div>
+            <div class="head-actions">
+              <span class="badge sim" id="pose-sim" hidden>SIMULATED</span>
+              <span class="badge moving" id="moving" hidden><i></i>MOVING</span>
+            </div>
+          </div>
+          <div class="tele-body">
+            <div class="map-wrap">
+              <svg class="map" id="map" aria-label="Top-down view of the workspace"></svg>
+            </div>
+            <div class="readouts">
+              <div class="ro" data-axis="x"><span class="ro-k">X</span><span class="ro-v" id="ro-x">—</span><span class="ro-u">mm</span></div>
+              <div class="ro" data-axis="y"><span class="ro-k">Y</span><span class="ro-v" id="ro-y">—</span><span class="ro-u">mm</span></div>
+              <div class="ro" data-axis="z"><span class="ro-k">Z</span><span class="ro-v" id="ro-z">—</span><span class="ro-u">mm</span></div>
+              <div class="zgauge" title="Height within the safe workspace"><i id="zfill"></i><b id="zmark"></b></div>
+              <div class="grip">
+                <svg class="i" viewBox="0 0 24 24"><path d="M6 3v6l3 4.5M18 3v6l-3 4.5M9 13.5h6M12 13.5V21"/></svg>
+                <span>Gripper</span>
+                <b id="grip-state">Unknown</b>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <aside class="panel assistant">
+      <div class="assistant-head">
+        <div class="orb-wrap"><canvas id="orb" aria-hidden="true"></canvas></div>
+        <div class="head-main">
+          <div class="state-label" id="state-label">Ready</div>
+          <div class="state-hint" id="state-hint">&nbsp;</div>
+          <div class="controls">
+            <button class="mic" id="mic" title="Talk (Space)">
+              <svg viewBox="0 0 24 24"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><path d="M12 19v3"/></svg>
+            </button>
+            <button class="ctl" id="voice-out" title="Speak replies out loud"></button>
+            <button class="ctl" id="reset" title="New conversation">
+              <svg class="i" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+            </button>
+          </div>
+          <label class="switch handsfree"><input type="checkbox" id="handsfree"><span></span>Hands-free listening</label>
+        </div>
+      </div>
+
+      <div class="tasks" id="tasks"></div>
+      <div class="skills" id="skills"></div>
+      <div class="alert" id="alert" hidden></div>
+
+      <div class="transcript" id="transcript" aria-live="polite">
+        <div class="empty" id="empty">
+          <div class="empty-orb"></div>
+          <div class="empty-title">Talk to your robot</div>
+          <div class="empty-sub">Ask what's on the table, give it a job, or just chat. Press <kbd>Space</kbd> to speak or type below.</div>
+        </div>
+        <div class="msg robot typing" id="typing" hidden>
+          <div class="avatar"></div>
+          <div class="bubble"><i></i><i></i><i></i></div>
+        </div>
+      </div>
+
+      <div class="composer">
+        <div class="quick" id="quick"></div>
+        <form id="form" autocomplete="off">
+          <input id="input" placeholder="Tell the robot what to do…" aria-label="Command">
+          <button type="submit" class="send" id="send" title="Send (Enter)">
+            <svg viewBox="0 0 24 24"><path d="m5 12 7-7 7 7"/><path d="M12 19V5"/></svg>
+          </button>
+        </form>
+      </div>
+    </aside>
+  </main>
+
+  <footer class="console" id="console">
+    <div class="console-bar">
+      <button class="console-toggle" id="console-toggle" title="Console (`)">
+        <svg class="i" viewBox="0 0 24 24"><path d="m4 17 6-6-6-6M12 19h8"/></svg>
+        Console <span class="count" id="console-count" hidden>0</span>
+        <svg class="i chev" viewBox="0 0 24 24"><path d="m18 15-6-6-6 6"/></svg>
+      </button>
+      <span class="console-last" id="console-last"></span>
+      <div class="console-tools">
+        <input id="console-filter" placeholder="Filter…" aria-label="Filter console">
+        <button class="ctl tiny" id="console-clear" title="Clear">
+          <svg class="i" viewBox="0 0 24 24"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+        </button>
+      </div>
+      <div class="shortcuts">
+        <span><kbd>Space</kbd> talk</span><span><kbd>/</kbd> type</span><span><kbd>S</kbd> scan</span><span><kbd>Esc</kbd> stop</span>
+      </div>
+    </div>
+    <div class="console-body"><div class="console-lines" id="console-lines"></div></div>
+  </footer>
+</div>
+
+<div class="toasts" id="toasts" aria-live="polite"></div>
+<div class="conn-banner" id="conn-banner" hidden><span class="spinner"></span>Lost the dashboard server. Reconnecting…</div>
+
+<div class="modal-back" id="live-modal" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="live-title">
+    <div class="modal-icon"><svg class="i" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4M12 17h.01"/></svg></div>
+    <h2 id="live-title">Switch to live mode?</h2>
+    <p>The AI will physically move the arm and gripper. Make sure the workspace is clear and keep the <b>STOP</b> button (or <kbd>Esc</kbd>) within reach.</p>
+    <div class="limits" id="modal-limits"></div>
+    <p class="fine">These limits come from <code>WORKSPACE_LIMITS</code> and <code>MAX_MOVE_MM</code> in config.py. If you haven't measured them on your table yet, do that first.</p>
+    <div class="modal-actions">
+      <button class="btn ghost" id="modal-cancel">Cancel</button>
+      <button class="btn danger" id="modal-go">Go live</button>
+    </div>
+  </div>
+</div>
+
+<script src="/static/app.js"></script>
+</body>
+</html>

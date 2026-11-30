@@ -1,0 +1,22 @@
+# Python
+__pycache__/
+*.py[cod]
+
+# Virtual environments
+viam_venv/
+.venv/
+venv/
+
+# Secrets
+.env
+
+# Runtime output
+logs/
+
+# Piper voice models (downloaded automatically on first run)
+voice_assistant/voices/
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
